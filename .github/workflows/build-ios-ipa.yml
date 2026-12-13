@@ -1,0 +1,151 @@
+name: Build Universal iOS & iPadOS IPA
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    name: Build Unsigned Release IPA (iPhone + iPad)
+    runs-on: macos-15
+
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Xcode and bundled offline web assets
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+
+          WWW_DIR="Poli12ArabicAcademy/Resources/www"
+          test -f "${WWW_DIR}/index.html"
+          test -f "${WWW_DIR}/fonts.css"
+
+          QURAN_COUNT=$(find "${WWW_DIR}/audio/quran" -type f -name '*.mp3' | wc -l | tr -d ' ')
+          TTS_COUNT=$(find "${WWW_DIR}/audio/tts" -type f -name '*.mp3' | wc -l | tr -d ' ')
+          FONT_COUNT=$(find "${WWW_DIR}/fonts" -type f -name '*.woff2' | wc -l | tr -d ' ')
+          ZERO_BYTES=$(find "${WWW_DIR}" -type f -size 0 | wc -l | tr -d ' ')
+
+          echo "Verified offline www assets: quran=${QURAN_COUNT}, tts=${TTS_COUNT}, fonts=${FONT_COUNT}, zero_byte=${ZERO_BYTES}"
+          test "${QURAN_COUNT}" -eq 45
+          test "${TTS_COUNT}" -eq 3145
+          test "${FONT_COUNT}" -eq 46
+          test "${ZERO_BYTES}" -eq 0
+
+      - name: Install XcodeGen and generate Xcode project
+        run: |
+          set -euo pipefail
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen generate
+          plutil -lint Poli12ArabicAcademy/Resources/Info.plist
+
+      - name: Build Universal iPhone & iPad Release .app
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project Poli12ArabicAcademy.xcodeproj \
+            -scheme Poli12ArabicAcademy \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CONFIGURATION_BUILD_DIR="${PWD}/build/Release-iphoneos" \
+            clean build
+
+      - name: Verify compiled .app bundle integrity
+        run: |
+          set -euo pipefail
+          APP_DIR="${PWD}/build/Release-iphoneos/Poli12ArabicAcademy.app"
+          test -d "${APP_DIR}"
+          test -f "${APP_DIR}/Poli12ArabicAcademy"
+          test -f "${APP_DIR}/Info.plist"
+          test -f "${APP_DIR}/www/index.html"
+
+          file "${APP_DIR}/Poli12ArabicAcademy"
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "${APP_DIR}/Info.plist")
+          echo "Compiled CFBundleIdentifier: ${BUNDLE_ID}"
+          test "${BUNDLE_ID}" = "com.poli12.arabicacademy"
+
+          BUNDLED_MP3=$(find "${APP_DIR}/www/audio" -type f -name '*.mp3' | wc -l | tr -d ' ')
+          BUNDLED_FONTS=$(find "${APP_DIR}/www/fonts" -type f -name '*.woff2' | wc -l | tr -d ' ')
+          echo "Compiled .app assets: mp3=${BUNDLED_MP3}, woff2=${BUNDLED_FONTS}"
+          test "${BUNDLED_MP3}" -eq 3190
+          test "${BUNDLED_FONTS}" -eq 46
+
+      - name: Package IPA with uncompressed MP3 & WOFF2 assets
+        run: |
+          set -euo pipefail
+          rm -rf dist-ipa Poli12-Arabic-Islamic-iOS-iPadOS.ipa
+          mkdir -p dist-ipa/Payload
+          cp -R "${PWD}/build/Release-iphoneos/Poli12ArabicAcademy.app" dist-ipa/Payload/
+
+          (
+            cd dist-ipa
+            zip -r -y -q -n .mp3:.woff2 ../Poli12-Arabic-Islamic-iOS-iPadOS.ipa Payload
+          )
+
+          unzip -t -q Poli12-Arabic-Islamic-iOS-iPadOS.ipa
+          unzip -l Poli12-Arabic-Islamic-iOS-iPadOS.ipa | grep -q "Payload/Poli12ArabicAcademy.app/www/index.html"
+          unzip -l Poli12-Arabic-Islamic-iOS-iPadOS.ipa | grep -q "Payload/Poli12ArabicAcademy.app/Info.plist"
+
+          ls -lh Poli12-Arabic-Islamic-iOS-iPadOS.ipa
+          shasum -a 256 Poli12-Arabic-Islamic-iOS-iPadOS.ipa
+
+      - name: Upload IPA as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Poli12-Arabic-Islamic-iOS-iPadOS-ipa
+          path: Poli12-Arabic-Islamic-iOS-iPadOS.ipa
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Publish or update GitHub Release with IPA
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG_NAME="v2.0.0"
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ] && [[ "${GITHUB_REF_NAME:-}" == v* ]]; then
+            TAG_NAME="${GITHUB_REF_NAME}"
+          fi
+
+          RELEASE_TITLE="ئەکادیمیای عەرەبی و ئایین ١٢ (${TAG_NAME}) — iPhone & iPad"
+          RELEASE_NOTES=$(cat <<'EOF'
+          ## Poli 12 Arabic & Islamic Academy — Universal iOS & iPadOS (100% Offline)
+
+          - **Universal Support:** iPhone & iPad (iOS / iPadOS 15.0+, Portrait & Landscape, iPad Split View & Slide Over)
+          - **Complete Curriculum:** 31 lessons (Unit 5 / الوحدة الخامسة omitted — ته‌ركه‌), Arabic-from-Zero foundation track
+          - **Exam Bank & Flashcards:** 915 Wizari & Predicted 2027 questions + 382 smart spaced-repetition flashcards
+          - **100% Offline Audio:** 3,190 bundled MP3 files (45 Quran recitations + 3,145 Arabic sentence & vocabulary audio tracks) — plays clearly even when iPhone Silent switch is ON
+          - **3 Themes:** Dark, Light, and Warm Paper with native status bar sync
+
+          ### Quick Install
+          Download `Poli12-Arabic-Islamic-iOS-iPadOS.ipa` below and install onto your iPhone or iPad using **Sideloadly**, **AltStore**, **SideStore**, or **TrollStore**.
+          EOF
+          )
+
+          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
+            gh release upload "${TAG_NAME}" Poli12-Arabic-Islamic-iOS-iPadOS.ipa --clobber
+            gh release edit "${TAG_NAME}" --title "${RELEASE_TITLE}" --notes "${RELEASE_NOTES}"
+          else
+            gh release create "${TAG_NAME}" Poli12-Arabic-Islamic-iOS-iPadOS.ipa \
+              --target "${GITHUB_SHA}" \
+              --title "${RELEASE_TITLE}" \
+              --notes "${RELEASE_NOTES}"
+          fi
