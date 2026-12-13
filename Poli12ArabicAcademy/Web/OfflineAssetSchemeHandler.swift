@@ -161,15 +161,18 @@ final class OfflineAssetSchemeHandler: NSObject, WKURLSchemeHandler {
     @discardableResult
     private func deliverOnMain(taskID: ObjectIdentifier, _ block: () -> Void) -> Bool {
         var delivered = false
-        let work = {
-            guard self.isTaskActive(taskID) else { return }
-            block()
-            delivered = true
-        }
         if Thread.isMainThread {
-            work()
+            if isTaskActive(taskID) {
+                block()
+                delivered = true
+            }
         } else {
-            DispatchQueue.main.sync(execute: work)
+            DispatchQueue.main.sync {
+                if self.isTaskActive(taskID) {
+                    block()
+                    delivered = true
+                }
+            }
         }
         return delivered
     }
