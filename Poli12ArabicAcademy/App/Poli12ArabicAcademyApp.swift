@@ -1,3 +1,4 @@
+import AVFAudio
 import AVFoundation
 import SwiftUI
 import UIKit
@@ -147,7 +148,7 @@ final class AudioSessionManager {
         ) { [weak self] notification in
             guard
                 let userInfo = notification.userInfo,
-                let typeRaw = userInfo[AVAudioSession.interruptionTypeKey] as? UInt,
+                let typeRaw = userInfo[AVAudioSessionInterruptionTypeKey] as? UInt,
                 let type = AVAudioSession.InterruptionType(rawValue: typeRaw),
                 type == .ended
             else {
