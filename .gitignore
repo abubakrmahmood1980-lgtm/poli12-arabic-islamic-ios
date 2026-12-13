@@ -1,0 +1,25 @@
+# Xcode build outputs & generated IPA artifacts
+build/
+dist-ipa/
+DerivedData/
+*.ipa
+*.xcarchive
+*.dSYM
+*.dSYM.zip
+
+# Xcode user-specific workspace state
+xcuserdata/
+*.xcuserstate
+*.xcuserdatad/
+*.moved-aside
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+*.hmap
+*.xccheckout
+
+# macOS & Windows metadata
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,74 @@
+name: Poli12ArabicAcademy
+options:
+  bundleIdPrefix: com.poli12
+  deploymentTarget:
+    iOS: "15.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: false
+
+settings:
+  base:
+    PRODUCT_NAME: Poli12ArabicAcademy
+    DEVELOPMENT_LANGUAGE: en
+    SWIFT_VERSION: "5.9"
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    MARKETING_VERSION: "2.0.0"
+    CURRENT_PROJECT_VERSION: "200"
+    GENERATE_INFOPLIST_FILE: NO
+    INFOPLIST_FILE: Poli12ArabicAcademy/Resources/Info.plist
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    ENABLE_BITCODE: NO
+    SUPPORTS_MACCATALYST: NO
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
+
+targets:
+  Poli12ArabicAcademy:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: Poli12ArabicAcademy/App
+      - path: Poli12ArabicAcademy/Web
+      - path: Poli12ArabicAcademy/Resources/Assets.xcassets
+        buildPhase: resources
+      - path: Poli12ArabicAcademy/Resources/www
+        type: folder
+        buildPhase: resources
+      - path: Poli12ArabicAcademy/Resources/Info.plist
+        buildPhase: none
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.poli12.arabicacademy
+        INFOPLIST_FILE: Poli12ArabicAcademy/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_VERSION: "5.9"
+        IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+      configs:
+        Debug:
+          SWIFT_OPTIMIZATION_LEVEL: "-Onone"
+          DEBUG_INFORMATION_FORMAT: dwarf
+        Release:
+          SWIFT_OPTIMIZATION_LEVEL: "-O"
+          SWIFT_COMPILATION_MODE: wholemodule
+          DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+          VALIDATE_PRODUCT: YES
+
+schemes:
+  Poli12ArabicAcademy:
+    build:
+      targets:
+        Poli12ArabicAcademy: all
+    run:
+      config: Debug
+    archive:
+      config: Release
