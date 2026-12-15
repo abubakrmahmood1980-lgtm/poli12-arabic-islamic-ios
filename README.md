@@ -5,6 +5,10 @@
 
 A native **SwiftUI + WKWebView** Universal **iPhone & iPad** application (iOS/iPadOS 15.0+) delivering the complete Grade 12 Arabic & Islamic Studies Academy **100% offline** with zero network requests, zero third-party packages, and instant local MP3 audio streaming.
 
+## کردنەوەی ڕاستەوخۆ لە سەفاریی ئایفۆن و ئایپاد (زیادکردن بۆ سەر شاشە — PWA)
+- **لینکی ڕاستەوخۆی سەفاری (iPhone & iPad):** https://abubakrmahmood1980-lgtm.github.io/poli12-arabic-islamic-ios/
+- لە **Safari** بیکەرەوە ← دوگمەی **Share (⎋)** ← **Add to Home Screen (زیادکردن بۆ سەر شاشە)** ← **Add**.
+
 ---
 
 ## تایبەتمەندییە سەرەکییەکان / Key Features

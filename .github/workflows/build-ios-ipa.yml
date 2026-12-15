@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'pwa/**'
+      - '.github/workflows/deploy-safari-pwa.yml'
+      - 'README.md'
     tags:
       - 'v*'
   workflow_dispatch:

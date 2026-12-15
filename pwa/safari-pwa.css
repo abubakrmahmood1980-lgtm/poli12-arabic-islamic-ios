@@ -1,0 +1,90 @@
+/* Safari iPhone & iPad Standalone PWA Polish */
+html,
+body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+/* Polite dismissible iOS Safari Add-to-Home-Screen guide banner */
+#poli12-a2hs-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 99999;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.96);
+  color: #f8fafc;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  direction: rtl;
+  font-family: "Vazirmatn", -apple-system, BlinkMacSystemFont, sans-serif;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+#poli12-a2hs-banner .a2hs-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+#poli12-a2hs-banner .a2hs-body {
+  flex: 1;
+  min-width: 0;
+}
+
+#poli12-a2hs-banner .a2hs-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #34d399;
+  margin: 0 0 4px 0;
+}
+
+#poli12-a2hs-banner .a2hs-desc {
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #e2e8f0;
+  margin: 0;
+}
+
+#poli12-a2hs-banner .a2hs-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: rgba(52, 211, 153, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #a7f3d0;
+  font-weight: 600;
+  margin: 0 2px;
+}
+
+#poli12-a2hs-banner .a2hs-close {
+  background: rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+  border: none;
+  border-radius: 10px;
+  width: 30px;
+  height: 30px;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media all and (display-mode: standalone) {
+  #poli12-a2hs-banner {
+    display: none !important;
+  }
+}

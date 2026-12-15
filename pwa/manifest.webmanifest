@@ -1,0 +1,42 @@
+{
+  "id": "./",
+  "name": "ئەکادیمیای عەرەبی و ئایین — پۆلی ١٢ی زانستی",
+  "short_name": "عەرەبی و ئایین ١٢",
+  "description": "ئەکادیمیای تەواو ئۆفلاینی زمانی عەرەبی (وەحدەکانی ١–٤، وەحدەی ٥ تەرکە) و پەروەردەی ئیسلامی و ئاینی ئێزیدی بۆ پۆلی ١٢ی زانستی — ٩١٥ پرسیار، ٣٨٢ فلاش کارت، ٣,١٩٠ دەنگ.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "dir": "rtl",
+  "lang": "ckb",
+  "background_color": "#0B1120",
+  "theme_color": "#0B1120",
+  "categories": ["education", "books"],
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

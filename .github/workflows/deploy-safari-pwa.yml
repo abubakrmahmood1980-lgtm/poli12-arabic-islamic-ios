@@ -1,0 +1,138 @@
+name: Deploy Safari iPhone & iPad PWA (GitHub Pages)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy-pages:
+    name: Build & Deploy Offline Safari PWA
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Assemble Safari PWA site from offline www assets
+        run: |
+          python3 - <<'PY'
+          import json, os, re, shutil
+
+          WWW = "Poli12ArabicAcademy/Resources/www"
+          PWA = "pwa"
+          SITE = "_site"
+
+          if os.path.exists(SITE):
+              shutil.rmtree(SITE)
+          shutil.copytree(WWW, SITE)
+
+          # Copy PWA assets (icons, manifest, css, js, sw.js)
+          for item in os.listdir(PWA):
+              src = os.path.join(PWA, item)
+              dst = os.path.join(SITE, item)
+              if os.path.isdir(src):
+                  shutil.copytree(src, dst, dirs_exist_ok=True)
+              else:
+                  shutil.copy2(src, dst)
+
+          # Disable Jekyll processing
+          open(os.path.join(SITE, ".nojekyll"), "w", encoding="utf-8").close()
+
+          # Collect exact precache manifest (app shell + JS/CSS + all 46 WOFF2 fonts + PWA icons)
+          precache = [
+              "./",
+              "./index.html",
+              "./fonts.css",
+              "./manifest.webmanifest",
+              "./safari-pwa.css",
+              "./safari-pwa.js",
+              "./apple-touch-icon.png",
+              "./apple-touch-icon-167x167.png",
+              "./apple-touch-icon-152x152.png",
+              "./icons/icon-192.png",
+              "./icons/icon-512.png",
+          ]
+          for sub in ("assets", "fonts"):
+              sub_dir = os.path.join(SITE, sub)
+              if os.path.isdir(sub_dir):
+                  for fn in sorted(os.listdir(sub_dir)):
+                      if fn.endswith((".js", ".css", ".woff2")):
+                          precache.append(f"./{sub}/{fn}")
+
+          sw_path = os.path.join(SITE, "sw.js")
+          sw_code = open(sw_path, "r", encoding="utf-8").read()
+          assert "__PRECACHE_MANIFEST__" in sw_code
+          sw_code = sw_code.replace("__PRECACHE_MANIFEST__", json.dumps(precache, ensure_ascii=False, indent=2))
+          with open(sw_path, "w", encoding="utf-8") as f:
+              f.write(sw_code)
+
+          # Inject Apple iOS/iPadOS Safari Add-to-Home-Screen meta tags, icons, manifest & CSP
+          idx_path = os.path.join(SITE, "index.html")
+          html = open(idx_path, "r", encoding="utf-8").read()
+
+          html = re.sub(
+              r'<meta\s+name="viewport"\s+content="[^"]*"\s*/?>',
+              '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />',
+              html,
+          )
+          html = re.sub(
+              r'<meta\s+http-equiv="Content-Security-Policy"\s+content="[^"]*"\s*/?>',
+              '<meta http-equiv="Content-Security-Policy" content="default-src \'self\' \'unsafe-inline\' data: blob:; script-src \'self\' \'unsafe-inline\'; style-src \'self\' \'unsafe-inline\'; media-src \'self\' data: blob:; img-src \'self\' data: blob:; font-src \'self\' data:; connect-src \'self\'; worker-src \'self\'; manifest-src \'self\';" />',
+              html,
+              flags=re.S,
+          )
+
+          pwa_head = """
+            <meta name="apple-mobile-web-app-capable" content="yes" />
+            <meta name="mobile-web-app-capable" content="yes" />
+            <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+            <meta name="apple-mobile-web-app-title" content="عەرەبی و ئایین ١٢" />
+            <meta name="theme-color" content="#0B1120" />
+            <link rel="manifest" href="./manifest.webmanifest" />
+            <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+            <link rel="apple-touch-icon" sizes="167x167" href="./apple-touch-icon-167x167.png" />
+            <link rel="apple-touch-icon" sizes="152x152" href="./apple-touch-icon-152x152.png" />
+            <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+            <link rel="stylesheet" href="./safari-pwa.css" />
+            <script defer src="./safari-pwa.js"></script>
+          </head>"""
+
+          assert "</head>" in html
+          html = html.replace("</head>", pwa_head, 1)
+          with open(idx_path, "w", encoding="utf-8") as f:
+              f.write(html)
+
+          mp3_count = sum(1 for r, _, fs in os.walk(os.path.join(SITE, "audio")) for fn in fs if fn.endswith(".mp3"))
+          font_count = sum(1 for fn in os.listdir(os.path.join(SITE, "fonts")) if fn.endswith(".woff2"))
+          print(f"PWA_SITE_READY precache={len(precache)} mp3={mp3_count} fonts={font_count}")
+          assert mp3_count == 3190
+          assert font_count == 46
+          PY
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
